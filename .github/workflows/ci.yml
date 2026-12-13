@@ -1,0 +1,35 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      # No lockfile while @crawlclick/sdk is a GitHub dependency; switch to `npm ci` once it is on npm.
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Smoke test the binary
+        run: |
+          node dist/bin.js --version
+          node dist/bin.js verify ua "GPTBot/1.2" --registry test/fixtures/crawlers.json --json
+          CRAWLCLICK_RECEIPT_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA CRAWLCLICK_RECEIPT_KEY_ID=test \
+            node dist/bin.js partner sign ccx1.test-vector-claims.test-vector-tag
+      - name: Package contents
+        run: npm pack --dry-run

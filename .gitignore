@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.test-build/
+*.tgz
+.env
+.env.*
+crawlclick-serves.jsonl
+package-lock.json

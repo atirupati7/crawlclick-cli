@@ -1,0 +1,35 @@
+{
+  "name": "@crawlclick/cli",
+  "version": "0.1.0",
+  "description": "The crawlclick command: verify AI crawlers, check a publisher integration, sign partner receipts, and send conversion postbacks. JSON output for agents and scripts.",
+  "license": "Apache-2.0",
+  "author": "CrawlClick",
+  "homepage": "https://docs.crawlclick.com/",
+  "repository": { "type": "git", "url": "git+https://github.com/crawlclick/crawlclick-cli.git" },
+  "bugs": { "url": "https://github.com/crawlclick/crawlclick-cli/issues" },
+  "keywords": ["crawlclick", "cli", "ai-crawlers", "web-bot-auth", "crawler-verification", "ed25519"],
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "bin": { "crawlclick": "./dist/bin.js" },
+  "main": "./dist/cli.js",
+  "types": "./dist/cli.d.ts",
+  "exports": {
+    ".": { "types": "./dist/cli.d.ts", "import": "./dist/cli.js" },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "README.md", "LICENSE", "NOTICE", "CHANGELOG.md"],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/bin.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "pretest": "rm -rf .test-build && tsc -p tsconfig.json",
+    "test": "node --test \".test-build/test/**/*.test.js\"",
+    "prepare": "npm run build"
+  },
+  "dependencies": {
+    "@crawlclick/sdk": "github:crawlclick/crawlclick-js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  }
+}
