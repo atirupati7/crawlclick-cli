@@ -197,6 +197,31 @@ describe('verify rdns', () => {
   });
 });
 
+describe('headers file usage errors', () => {
+  for (const output of [[], ['--json']]) {
+    for (const [label, files] of [
+      ['malformed JSON', { 'broken.json': '{"user-agent":"GPTBot",}' }],
+      ['missing file', {}],
+      ['invalid raw headers', { 'broken.json': 'not a header' }],
+    ] as const) {
+      it(`reports ${label} with the file name (${output.length ? 'json' : 'text'})`, async () => {
+        let calls = 0;
+        const r = await cli(['verify', 'request', '--headers', 'broken.json', ...output], {
+          files,
+          fetch: async () => { calls++; throw new Error('unexpected fetch'); },
+        });
+        assert.equal(r.code, EXIT.usage);
+        assert.equal(calls, 0);
+        assert.match(r.err, /--headers broken\.json:/);
+        if (label === 'malformed JSON') assert.match(r.err, /not valid JSON/);
+        if (label === 'missing file') assert.match(r.err, /cannot read file/);
+        if (label === 'invalid raw headers') assert.match(r.err, /not a header line/);
+        if (output.length) assert.equal(r.json.exit, EXIT.usage);
+      });
+    }
+  }
+});
+
 describe('verify request', () => {
   const { publicKey, privateKey } = generateKeyPairSync('ed25519');
   const x = publicKey.export({ format: 'jwk' }).x as string;
@@ -265,6 +290,7 @@ describe('verify request', () => {
   });
 
   it('parses JSON and raw header files', () => {
+    assert.throws(() => parseHeaderFile('{bad'), /not valid JSON/);
     assert.deepEqual(parseHeaderFile('{"User-Agent": "x", "n": 1}'), { headers: { 'user-agent': 'x' } });
     assert.deepEqual(parseHeaderFile('POST /a HTTP/2\nA: 1\na: 2\n\nbody: ignored'), {
       headers: { a: '1, 2' },

@@ -7,6 +7,8 @@ and the package follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `verify request --headers` exits 2 with the file name when the file is missing or is not valid JSON (#14).
+
 - Reject unknown `registry list --phase` values with a usage error and list the valid phases (#3).
 - Build and test the CLI on Windows without requiring Unix commands in the npm shell (#4).
 

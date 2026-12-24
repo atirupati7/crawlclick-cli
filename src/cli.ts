@@ -250,7 +250,12 @@ async function resolveAgent(io: Io, values: Values, registry: Registry): Promise
 export function parseHeaderFile(text: string): { headers: Record<string, string>; method?: string; path?: string } {
   const trimmed = text.trim();
   if (trimmed.startsWith('{')) {
-    const doc: unknown = JSON.parse(trimmed);
+    let doc: unknown;
+    try {
+      doc = JSON.parse(trimmed);
+    } catch (error) {
+      throw new UsageError(`not valid JSON (${message(error)})`);
+    }
     if (typeof doc !== 'object' || doc === null || Array.isArray(doc)) throw new UsageError('headers JSON must be an object');
     const headers: Record<string, string> = {};
     for (const [k, v] of Object.entries(doc)) if (typeof v === 'string') headers[k.toLowerCase()] = v;
@@ -370,7 +375,21 @@ async function cmdVerify(io: Io, sub: string | undefined, positionals: string[],
 
   if (sub === 'request') {
     if (!values.headers) throw new UsageError('pass --headers FILE (or - for stdin)');
-    const parsed = parseHeaderFile(io.readFile(values.headers));
+    let text: string;
+    try {
+      text = io.readFile(values.headers);
+    } catch (error) {
+      throw new UsageError(`--headers ${values.headers}: cannot read file (${message(error)})`);
+    }
+    let parsed: ReturnType<typeof parseHeaderFile>;
+    try {
+      parsed = parseHeaderFile(text);
+    } catch (error) {
+      if (error instanceof UsageError) {
+        throw new UsageError(`--headers ${values.headers}: ${error.message}`);
+      }
+      throw error;
+    }
     const method = (values.method ?? parsed.method ?? 'GET').toUpperCase();
     const path = (values.path ?? parsed.path ?? '/').split('?')[0] ?? '/';
     const now = integer(values.now, 'now') ?? Math.floor(nowMs(io) / 1000);
