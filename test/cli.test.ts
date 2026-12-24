@@ -146,6 +146,27 @@ describe('verify ua', () => {
   });
 });
 
+describe('invalid IP arguments', () => {
+  for (const command of ['ip', 'rdns']) {
+    it(`${command} rejects typos before loading registry or doing network I/O`, async () => {
+      for (const address of ['66.249.66.1o', 'not-an-ip', '999.0.0.1', '::ffff:not-an-ip']) {
+        for (const output of [[], ['--json']]) {
+          let calls = 0;
+          const unexpected = async (): Promise<never> => { calls++; throw new Error('unexpected I/O'); };
+          const r = await cli(['verify', command, address, '--agent', 'googlebot', ...output], {
+            fetch: unexpected,
+            resolver: { reverse: unexpected, resolve4: unexpected, resolve6: unexpected },
+          });
+          assert.equal(r.code, EXIT.usage);
+          assert.equal(calls, 0);
+          assert.ok(r.err.includes(`not an IP address: ${address}`));
+          if (output.length) assert.equal(r.json.exit, EXIT.usage);
+        }
+      }
+    });
+  }
+});
+
 describe('verify ip', () => {
   const gptbotSource = JSON.parse(REGISTRY_JSON).agents.find((a: any) => a.id === 'gptbot').ip_range_source;
   const ranges = { prefixes: [{ ipv4Prefix: '192.0.2.0/24' }, { ipv6Prefix: '2001:db8::/32' }] };
@@ -155,6 +176,10 @@ describe('verify ip', () => {
     const inRange = await cli(['verify', 'ip', '::ffff:192.0.2.9', '--agent', 'gptbot', '--json', ...R], { fetch: ok.fetch });
     assert.equal(inRange.code, EXIT.ok);
     assert.equal(inRange.json.result, 'ip_range');
+    const v6 = await cli(['verify', 'ip', '2001:db8::1', '--agent', 'gptbot', '--json', ...R], {
+      fetch: fetchOf({ [gptbotSource]: json(200, ranges) }).fetch,
+    });
+    assert.equal(v6.code, EXIT.ok);
 
     const out = await cli(['verify', 'ip', '198.51.100.1', '--ua', 'GPTBot/1.2', ...R], { fetch: fetchOf({ [gptbotSource]: json(200, ranges) }).fetch });
     assert.equal(out.code, EXIT.negative);
@@ -187,6 +212,8 @@ describe('verify rdns', () => {
     const ok = await cli(['verify', 'rdns', '66.249.66.1', '--agent', 'googlebot', '--json', ...R], { resolver });
     assert.equal(ok.code, EXIT.ok);
     assert.equal(ok.json.result, 'rdns');
+    const mapped = await cli(['verify', 'rdns', '::ffff:66.249.66.1', '--suffix', '.googlebot.com', '--json'], { resolver });
+    assert.equal(mapped.code, EXIT.ok);
     const bad = await cli(['verify', 'rdns', '192.0.2.1', '--suffix', '.googlebot.com'], { resolver });
     assert.equal(bad.code, EXIT.negative);
   });

@@ -11,6 +11,7 @@
  * `run` takes its I/O as a parameter, so the whole CLI is tested without a network or a terminal.
  */
 import { readFileSync } from 'node:fs';
+import { isIP } from 'node:net';
 import { parseArgs } from 'node:util';
 import {
   ConversionNotDeliveredError,
@@ -317,6 +318,7 @@ async function cmdVerify(io: Io, sub: string | undefined, positionals: string[],
 
   if (sub === 'ip') {
     const ip = need(positionals, 2, 'IP address');
+    if (!isIP(ip.trim())) throw new UsageError(`not an IP address: ${ip}`);
     const registry = await registryFrom(io, values.registry);
     const agent = await resolveAgent(io, values, registry);
     const errors: string[] = [];
@@ -343,6 +345,7 @@ async function cmdVerify(io: Io, sub: string | undefined, positionals: string[],
 
   if (sub === 'rdns') {
     const ip = need(positionals, 2, 'IP address');
+    if (!isIP(ip.trim())) throw new UsageError(`not an IP address: ${ip}`);
     let suffixes = values.suffix ?? [];
     let agentId: string | null = null;
     if (suffixes.length === 0) {

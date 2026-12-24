@@ -7,6 +7,8 @@ and the package follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `verify ip` and `verify rdns` exit 2 for an argument that is not an IP address instead of reporting it as refuted (#13).
+
 - Reject unknown `registry list --phase` values with a usage error and list the valid phases (#3).
 - Build and test the CLI on Windows without requiring Unix commands in the npm shell (#4).
 
